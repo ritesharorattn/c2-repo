@@ -10,6 +10,7 @@
     "build:web": "next build web",
     "build:api": "tsc -p api/tsconfig.json",
     "build": "npm run build:api && npm run build:web",
+    "db:init": "tsx api/src/database/initialize.ts",
     "db:create-api-key": "tsx api/src/database/generateApiKey.ts",
     "db:migrate": "tsx api/src/database/migrate.ts",
     "db:seed-demo-users": "tsx api/src/database/seedDemoUsers.ts",

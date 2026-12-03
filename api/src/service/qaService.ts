@@ -118,7 +118,9 @@ function getProviderConfig(
   }
   const isLocalHttp =
     endpoint.protocol === "http:" &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname);
+    ["localhost", "127.0.0.1", "[::1]", "host.docker.internal"].includes(
+      endpoint.hostname,
+    );
   if (
     (endpoint.protocol !== "https:" && !isLocalHttp) ||
     endpoint.username ||
@@ -128,7 +130,7 @@ function getProviderConfig(
   ) {
     throw new QaProviderError(
       "configuration",
-      "QA_LLM_API_URL must use HTTPS, except for localhost, without embedded credentials or query parameters",
+      "QA_LLM_API_URL must use HTTPS, except for localhost or host.docker.internal, without embedded credentials or query parameters",
     );
   }
 

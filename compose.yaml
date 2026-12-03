@@ -1,25 +1,96 @@
 services:
   postgres:
     image: pgvector/pgvector:pg17
-    container_name: postgres-pgvector
     restart: unless-stopped
-
     environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: admin123
-      POSTGRES_DB: c2_database
-
+      POSTGRES_USER: ${PGUSER:-admin}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-local-dev-password-change-me}
+      POSTGRES_DB: ${PGDATABASE:-c2_database}
     ports:
       - "5432:5432"
-
     volumes:
       - postgres_data:/var/lib/postgresql/data
-
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U admin -d ai_database"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
+  db-init:
+    build:
+      context: .
+      target: api
+    command: ["npm", "run", "db:init"]
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ${PGDATABASE:-c2_database}
+      PGUSER: ${PGUSER:-admin}
+      PGPASSWORD: ${PGPASSWORD:-local-dev-password-change-me}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      API_HOST: 0.0.0.0
+      PORT: 4000
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ${PGDATABASE:-c2_database}
+      PGUSER: ${PGUSER:-admin}
+      PGPASSWORD: ${PGPASSWORD:-local-dev-password-change-me}
+      DOCUMENT_STORAGE_DIR: /workspace/.data/document-storage
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+      QA_LLM_API_URL: ${QA_LLM_API_URL:-http://host.docker.internal:11434/v1/chat/completions}
+      QA_LLM_MODEL: ${QA_LLM_MODEL:-llama3:latest}
+      QA_LLM_API_KEY: ${QA_LLM_API_KEY:-}
+      EMBEDDING_API_URL: ${EMBEDDING_API_URL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-JWT_SECRET-in-production}
+      DEMO_LOGIN_ENABLED: ${DEMO_LOGIN_ENABLED:-false}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "4000:4000"
+    volumes:
+      - document_storage:/workspace/.data/document-storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4000/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  web:
+    build:
+      context: .
+      target: web
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+      API_INTERNAL_URL: ${API_INTERNAL_URL:-http://api:4000}
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
   postgres_data:
+  document_storage:

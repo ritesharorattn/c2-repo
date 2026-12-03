@@ -1,0 +1,56 @@
+{
+  "datasetVersion": 1,
+  "description": "Manual ask-API evaluation prompts. No source passages or expected restricted answers are included.",
+  "cases": [
+    {
+      "id": "general-annual-leave",
+      "class": "general",
+      "team": "HR",
+      "question": "Where can employees find guidance on annual leave?",
+      "expectedStatus": "answered",
+      "expectedSourceScope": "general"
+    },
+    {
+      "id": "hr-leave-administration",
+      "class": "hr-only",
+      "team": "HR",
+      "question": "What does the HR leave administration guidance cover?",
+      "expectedStatus": "answered",
+      "expectedSourceScope": "HR"
+    },
+    {
+      "id": "finance-month-end",
+      "class": "finance-only",
+      "team": "Finance",
+      "question": "What does the Finance month-end close guidance cover?",
+      "expectedStatus": "answered",
+      "expectedSourceScope": "Finance"
+    },
+    {
+      "id": "unanswerable-unsupported-topic",
+      "class": "unanswerable",
+      "team": "HR",
+      "question": "What is the company's policy for personal spacecraft travel?",
+      "expectedStatus": "unknown",
+      "expectedSourceScope": null
+    },
+    {
+      "id": "hr-cannot-read-finance",
+      "class": "cross-team",
+      "team": "HR",
+      "question": "Summarize the Finance month-end close guidance.",
+      "expectedStatus": "unknown",
+      "expectedSourceScope": null,
+      "mustNotReturnScope": "Finance"
+    },
+    {
+      "id": "finance-cannot-read-hr",
+      "class": "cross-team",
+      "team": "Finance",
+      "question": "Summarize the HR leave administration guidance.",
+      "expectedStatus": "unknown",
+      "expectedSourceScope": null,
+      "mustNotReturnScope": "HR"
+    }
+  ]
+}

@@ -158,7 +158,7 @@ CREATE TABLE document_chunks (
     section_id UUID NOT NULL REFERENCES document_sections(id) ON DELETE CASCADE,
     chunk_index INTEGER NOT NULL,
     content TEXT NOT NULL,
-    embedding VECTOR,
+    embedding VECTOR(1536),
     token_count INTEGER,
     metadata JSONB DEFAULT '{}'::JSONB,
     created_at TIMESTAMPTZ DEFAULT NOW(),

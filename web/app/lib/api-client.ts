@@ -1,6 +1,9 @@
 export function getApiBaseUrl(): string {
-  const base =
+  const publicBase =
     process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:4000";
+  const internalBase =
+    typeof window === "undefined" ? process.env.API_INTERNAL_URL?.trim() : "";
+  const base = internalBase || publicBase;
   return base.replace(/\/$/, "");
 }
 

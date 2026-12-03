@@ -5,8 +5,8 @@ RUN corepack enable
 
 FROM base AS dependencies
 
-COPY package.json ./
-RUN yarn install --non-interactive --ignore-scripts
+COPY package.json yarn.lock ./
+RUN yarn install --frozen-lockfile --non-interactive --ignore-scripts
 
 FROM dependencies AS web
 

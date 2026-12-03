@@ -1,5 +1,34 @@
 # API — users, documents, and API keys
 
+## Local Docker stack
+
+From the repository root, copy `.env.example` to `.env` and run:
+
+```sh
+docker compose up --build
+```
+
+The stack exposes the web app at `http://localhost:3000` and the API at
+`http://localhost:4000`. Compose starts pgvector PostgreSQL, initializes a
+fresh database with `api/databases/dbSchema.sql`, runs `npm run db:migrate`,
+then loads sample data and demo users before starting the API. The initializer
+skips the base schema when the database already exists; migrations and seed
+steps are safe to run again. PostgreSQL data and uploaded documents are stored
+in named volumes and remain after `docker compose down`.
+
+The Compose defaults are for local development only. Replace the sample
+database password and JWT secret before using the stack beyond a trusted local
+environment. `NEXT_PUBLIC_API_URL` is the browser-facing API address, while
+`API_INTERNAL_URL` is used for server-side web requests within Compose.
+
+By default, the API connects to Ollama on the host through
+`http://host.docker.internal:11434` for embeddings and chat. On Linux, Compose
+maps that name to the host gateway; Ollama must listen on an address reachable
+from the containers. Set `OLLAMA_HOST` and `QA_LLM_API_URL` to another
+reachable endpoint if needed. Install `nomic-embed-text` and `llama3:latest`
+in Ollama, or configure `EMBEDDING_*` and `QA_LLM_*` to use other compatible
+providers.
+
 ## Endpoints
 
 | Method | Path | Auth | Purpose |
@@ -71,11 +100,12 @@ If authorized evidence is insufficient, the response is
 Retrieval fetches up to 10 authorized vector candidates and reranks them using
 vector similarity and question-token overlap.
 
-When `QA_LLM_API_URL` and `QA_LLM_MODEL` are both unset, the workflow uses local
-Ollama at `http://127.0.0.1:11434/v1/chat/completions` with `llama3:latest`.
+When `QA_LLM_API_URL` and `QA_LLM_MODEL` are both unset, the workflow uses
+`OLLAMA_HOST` (default `http://127.0.0.1:11434`) with `llama3:latest`.
 Override with an OpenAI-compatible chat-completions URL and model name;
-`QA_LLM_API_KEY` is optional. HTTPS is required except for localhost. Embeddings
-default to local Ollama when `EMBEDDING_API_URL` and `EMBEDDING_MODEL` are unset.
+`QA_LLM_API_KEY` is optional. HTTPS is required except for localhost and the
+Compose-only `host.docker.internal` address. Embeddings default to local Ollama
+when `EMBEDDING_API_URL` and `EMBEDDING_MODEL` are unset.
 
 ## MCP server
 
