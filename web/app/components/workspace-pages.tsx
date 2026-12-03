@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { type DemoUser, type UserRole } from "../auth-context";
+import { type DemoUser } from "../auth-context";
 import { authenticatedApiFetch } from "../lib/api-client";
 import {
   recentQuestionsByRole,
   recentUserActivity,
   suggestedQuestions,
   audienceLabel,
-  type DocumentCategory,
   type KnowledgeDocument,
 } from "../data/mock-data";
 import {
@@ -569,70 +568,85 @@ export function DashboardPage({
   );
 }
 
+interface AskCitationPayload {
+  documentId: string;
+  sectionId: string;
+  documentTitle: string;
+  sectionTitle: string;
+  headingPath: string[];
+  version: string;
+  date: string;
+  pageStart: number | null;
+  pageEnd: number | null;
+}
+
+interface AskApiResponse {
+  status: "answered" | "unknown";
+  answer: string;
+  citations: AskCitationPayload[];
+  requestId: string;
+}
+
 interface ChatMessageData {
   id: number;
   role: "user" | "assistant";
   text: string;
-  source?: {
+  citations?: {
     document: KnowledgeDocument;
     sectionHeading: string;
-  };
-}
-
-interface KnowledgeSearchResult {
-  documentId: string;
-  documentTitle: string;
-  category: DocumentCategory;
-  audience: UserRole | "General";
-  sectionTitle: string;
-  content: string;
-  version: string;
-  date: string;
+  }[];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isDocumentCategory(value: unknown): value is DocumentCategory {
-  return (
-    value === "General" ||
-    value === "HR" ||
-    value === "Finance" ||
-    value === "Engineering" ||
-    value === "Administration"
-  );
-}
-
-function isDocumentAudience(value: unknown): value is UserRole | "General" {
-  return (
-    value === "General" ||
-    value === "Admin" ||
-    value === "Engineering" ||
-    value === "HR" ||
-    value === "Finance"
-  );
-}
-
-function isKnowledgeSearchResponse(
-  value: unknown,
-): value is { result: KnowledgeSearchResult | null } {
+function isAskCitation(value: unknown): value is AskCitationPayload {
   if (!isRecord(value)) {
     return false;
   }
-  if (value.result === null) {
-    return true;
+  return (
+    typeof value.documentId === "string" &&
+    typeof value.sectionId === "string" &&
+    typeof value.documentTitle === "string" &&
+    typeof value.sectionTitle === "string" &&
+    Array.isArray(value.headingPath) &&
+    value.headingPath.every((entry) => typeof entry === "string") &&
+    typeof value.version === "string" &&
+    typeof value.date === "string" &&
+    (value.pageStart === null || typeof value.pageStart === "number") &&
+    (value.pageEnd === null || typeof value.pageEnd === "number")
+  );
+}
+
+function isAskApiResponse(value: unknown): value is AskApiResponse {
+  if (!isRecord(value)) {
+    return false;
   }
-  const result = value.result;
-  return isRecord(result) &&
-    typeof result.documentId === "string" &&
-    typeof result.documentTitle === "string" &&
-    isDocumentCategory(result.category) &&
-    isDocumentAudience(result.audience) &&
-    typeof result.sectionTitle === "string" &&
-    typeof result.content === "string" &&
-    typeof result.version === "string" &&
-    typeof result.date === "string";
+  return (
+    (value.status === "answered" || value.status === "unknown") &&
+    typeof value.answer === "string" &&
+    Array.isArray(value.citations) &&
+    value.citations.every(isAskCitation) &&
+    typeof value.requestId === "string"
+  );
+}
+
+function knowledgeDocumentFromCitation(
+  citation: AskCitationPayload,
+): KnowledgeDocument {
+  return {
+    id: citation.documentId,
+    title: citation.documentTitle,
+    category: "General",
+    audience: "General",
+    version: citation.version,
+    lastUpdated: citation.date,
+    effectiveDate: citation.date,
+    status: "Active",
+    isApiUploaded: true,
+    sections: [],
+  };
 }
 
 function ChatMessage({
@@ -649,12 +663,13 @@ function ChatMessage({
     sectionHeading: string,
   ) => void;
 }) {
-  const messageSource = message.source;
-  const sourceDocument = messageSource?.document;
-  const accessibleSource =
-    sourceDocument && canViewDocumentContent(user, sourceDocument, permissions)
-      ? sourceDocument
-      : undefined;
+  const visibleCitations =
+    message.citations?.flatMap((citation) => {
+      if (!canViewDocumentContent(user, citation.document, permissions)) {
+        return [];
+      }
+      return [citation];
+    }) ?? [];
 
   return (
     <article className={`chat-message ${message.role}`}>
@@ -667,25 +682,26 @@ function ChatMessage({
         <div className="message-bubble">
           <p>{message.text}</p>
         </div>
-        {accessibleSource && messageSource && (
+        {visibleCitations.length > 0 && (
           <div className="citation-block">
             <span className="citation-label">SOURCES</span>
-            <button
-              className="citation-card"
-              type="button"
-              onClick={() =>
-                onOpenCitation(accessibleSource, messageSource.sectionHeading)
-              }
-            >
-              <Icon name="documents" width={16} height={16} />
-              <span>
-                <strong>{accessibleSource.title}</strong>
-                <small>
-                  Section: {messageSource.sectionHeading}
-                </small>
-              </span>
-              <Icon name="arrow" width={14} height={14} />
-            </button>
+            {visibleCitations.map((citation) => (
+              <button
+                key={`${citation.document.id}-${citation.sectionHeading}`}
+                className="citation-card"
+                type="button"
+                onClick={() =>
+                  onOpenCitation(citation.document, citation.sectionHeading)
+                }
+              >
+                <Icon name="documents" width={16} height={16} />
+                <span>
+                  <strong>{citation.document.title}</strong>
+                  <small>Section: {citation.sectionHeading}</small>
+                </span>
+                <Icon name="arrow" width={14} height={14} />
+              </button>
+            ))}
           </div>
         )}
       </div>
@@ -794,49 +810,25 @@ export function ChatPage({
             : "Unable to search document knowledge.",
         );
       }
-      if (!isKnowledgeSearchResponse(payload)) {
+      if (!isAskApiResponse(payload)) {
         throw new Error("The knowledge search service returned an invalid response.");
       }
 
-      const result = payload.result;
-      if (!result) {
-        setMessages((current) => [
-          ...current,
-          {
-            id: nextId.current++,
-            role: "assistant",
-            text: "I couldn't find relevant information in the documents available to you.",
-          },
-        ]);
-        return;
-      }
+      const assistantCitations =
+        payload.status === "answered"
+          ? payload.citations.map((citation) => ({
+              document: knowledgeDocumentFromCitation(citation),
+              sectionHeading: citation.sectionTitle,
+            }))
+          : undefined;
 
-      const sourceDocument: KnowledgeDocument = {
-        id: result.documentId,
-        title: result.documentTitle,
-        category: result.category,
-        audience: result.audience,
-        version: result.version,
-        lastUpdated: result.date,
-        effectiveDate: result.date,
-        status: "Active",
-        isApiUploaded: true,
-        sections: [],
-      };
-      if (!canViewDocumentContent(user, sourceDocument, permissions)) {
-        setError("No accessible source is available for that result.");
-        return;
-      }
       setMessages((current) => [
         ...current,
         {
           id: nextId.current++,
           role: "assistant",
-          text: result.content,
-          source: {
-            document: sourceDocument,
-            sectionHeading: result.sectionTitle,
-          },
+          text: payload.answer,
+          citations: assistantCitations,
         },
       ]);
     } catch (requestError) {

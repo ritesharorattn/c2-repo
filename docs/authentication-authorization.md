@@ -13,10 +13,11 @@ The server resolves the selected email and team from the database; it ignores
 frontend-supplied IDs, teams, and roles. The login page displays active users
 returned by the API.
 
-The MCP stdio server and direct API clients continue to use API keys from
-`MCP_API_KEY` or `X-API-Key`. Browser requests use the JWT cookie directly
-with the API. Set `NEXT_PUBLIC_API_URL` to the backend URL; in development,
-use `localhost` for both the UI and API host.
+The MCP stdio server uses a generated API key from `MCP_API_KEY`; direct API
+clients may send the same key as `Authorization: Bearer ska_…` or
+`X-API-Key: ska_…`. Browser requests use the JWT cookie directly with the API.
+Set `NEXT_PUBLIC_API_URL` to the backend URL; in development, use `localhost`
+for both the UI and API host.
 
 Keys are generated with cryptographically secure randomness and stored only as
 SHA-256 digests. Validation checks the digest with a constant-time comparison,
@@ -45,17 +46,22 @@ cross-team bypass.
 Document listing, preview, section retrieval, editing, deletion, and knowledge
 retrieval enforce these checks in backend services. Missing and inaccessible
 document/section reads return the same `404 {"error":"Not found"}` response.
-`POST /api/v1/ask` and MCP search constrain retrieval to the authenticated
-team before returning content. Browser JWT identity supplies the team for
-direct UI calls; direct API/MCP calls use the API key's team. Team IDs in
+`POST /ask` requires `X-API-Key`; team scope comes from that key. `POST
+/api/v1/ask` uses the browser JWT (`ska_session` cookie or Bearer JWT); team
+scope comes from the logged-in user. MCP search uses `MCP_API_KEY` with the same
+rules as REST keys. Other browser API calls may use the JWT cookie. Team IDs in
 bodies, query parameters, questions, or MCP arguments are not used to establish
 identity or scope.
 
 ## Audit logging and setup
 
-API and MCP calls record user, team, API key ID, tool/route, sanitized query,
-outcome, duration, and timestamp. Raw keys and restricted document content are
-not written to audit logs.
+`POST /api/v1/ask` and each MCP tool call record a server-generated request ID,
+client ID (API key ID when present, otherwise user ID), authenticated team,
+tool/route, outcome, duration, and timestamp. Query inputs are stored only as
+`sha256:<hex>` digests in `audit_logs.query_text`; raw questions and tool
+arguments are not persisted. API keys and retrieved document chunks are never
+written to audit logs. Audit insert failures are reported explicitly and MCP
+withholds the tool result if its audit record cannot be stored.
 
 Apply `api/databases/dbSchema.sql`, run `npm run db:migrate`, apply
 `api/databases/data.sql`, and run `npm run db:seed-demo-users`. Migrations are

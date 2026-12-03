@@ -59,6 +59,7 @@ CREATE TABLE api_keys (
     is_active BOOLEAN DEFAULT TRUE,
     expires_at TIMESTAMPTZ,
     last_used_at TIMESTAMPTZ,
+    revoked_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -103,7 +104,24 @@ CREATE TABLE document_versions (
 
 
 -- =====================================================
--- 8. DOCUMENT TEAM ACCESS
+-- 8. DOCUMENT PERMISSIONS
+-- =====================================================
+
+CREATE TABLE document_permissions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    document_id UUID NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    team_id UUID NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    can_view BOOLEAN NOT NULL DEFAULT FALSE,
+    can_edit BOOLEAN NOT NULL DEFAULT FALSE,
+    can_delete BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+
+    UNIQUE (document_id, team_id)
+);
+
+
+-- =====================================================
+-- 9. DOCUMENT TEAM ACCESS
 -- =====================================================
 
 CREATE TABLE document_team_access (
@@ -117,7 +135,7 @@ CREATE TABLE document_team_access (
 
 
 -- =====================================================
--- 9. DOCUMENT SECTIONS
+-- 10. DOCUMENT SECTIONS
 -- =====================================================
 
 CREATE TABLE document_sections (
@@ -132,7 +150,7 @@ CREATE TABLE document_sections (
 
 
 -- =====================================================
--- 10. DOCUMENT CHUNKS
+-- 11. DOCUMENT CHUNKS
 -- =====================================================
 
 CREATE TABLE document_chunks (
@@ -140,7 +158,7 @@ CREATE TABLE document_chunks (
     section_id UUID NOT NULL REFERENCES document_sections(id) ON DELETE CASCADE,
     chunk_index INTEGER NOT NULL,
     content TEXT NOT NULL,
-    embedding VECTOR(1536),
+    embedding VECTOR,
     token_count INTEGER,
     metadata JSONB DEFAULT '{}'::JSONB,
     created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -150,24 +168,27 @@ CREATE TABLE document_chunks (
 
 
 -- =====================================================
--- 11. AUDIT LOGS
+-- 12. AUDIT LOGS
 -- =====================================================
 
 CREATE TABLE audit_logs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    request_id UUID,
+    client_id TEXT,
     user_id UUID REFERENCES users(id) ON DELETE SET NULL,
     team_id UUID REFERENCES teams(id) ON DELETE SET NULL,
     api_key_id UUID REFERENCES api_keys(id) ON DELETE SET NULL,
     tool_name VARCHAR(100) NOT NULL,
     query_text TEXT,
     outcome VARCHAR(50) NOT NULL,
+    duration_ms INTEGER,
     execution_time_ms INTEGER,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 
 -- =====================================================
--- 12. INDEXES
+-- 13. INDEXES
 -- =====================================================
 
 -- Authentication
@@ -191,6 +212,9 @@ CREATE INDEX idx_document_versions_status
 CREATE INDEX idx_document_team_access_team
     ON document_team_access(team_id);
 
+CREATE INDEX idx_document_permissions_team_document
+    ON document_permissions(team_id, document_id);
+
 -- Sections and chunks
 CREATE INDEX idx_sections_version_id
     ON document_sections(version_id);
@@ -210,9 +234,12 @@ CREATE INDEX idx_audit_logs_created_at
 CREATE INDEX idx_audit_logs_team_id
     ON audit_logs(team_id);
 
+CREATE INDEX idx_audit_logs_request_id
+    ON audit_logs(request_id);
+
 
 -- =====================================================
--- 13. INITIAL TEAMS
+-- 14. INITIAL TEAMS
 -- =====================================================
 
 INSERT INTO teams (name)

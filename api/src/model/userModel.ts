@@ -55,6 +55,7 @@ export async function findActiveUserByEmail(
 }
 
 export async function listUsersForLogin(): Promise<UserListItem[]> {
+  console.log("trying to get list of users")
   const result = await pool.query<UserRow>(
     `SELECT DISTINCT ON (owner.id)
        owner.id AS "userId",
