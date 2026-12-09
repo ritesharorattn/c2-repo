@@ -27,6 +27,12 @@ services:
       PGDATABASE: ${PGDATABASE:-c2_database}
       PGUSER: ${PGUSER:-admin}
       PGPASSWORD: ${PGPASSWORD:-local-dev-password-change-me}
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+      EMBEDDING_API_URL: ${EMBEDDING_API_URL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       postgres:
         condition: service_healthy

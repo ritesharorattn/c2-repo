@@ -9,12 +9,12 @@ docker compose up --build
 ```
 
 The stack exposes the web app at `http://localhost:3000` and the API at
-`http://localhost:4000`. Compose starts pgvector PostgreSQL, initializes a
-fresh database with `api/databases/dbSchema.sql`, runs `npm run db:migrate`,
-then loads sample data and demo users before starting the API. The initializer
-skips the base schema when the database already exists; migrations and seed
-steps are safe to run again. PostgreSQL data and uploaded documents are stored
-in named volumes and remain after `docker compose down`.
+`http://localhost:4000`. Compose starts pgvector PostgreSQL and the app but
+does not initialize or migrate the database automatically. Run
+`docker compose --profile manual run --build --rm db-init` when you want to
+apply the base schema, migrations, sample data, and demo users. PostgreSQL data and
+uploaded documents are stored in named volumes and remain after
+`docker compose down`.
 
 The Compose defaults are for local development only. Replace the sample
 database password and JWT secret before using the stack beyond a trusted local
@@ -46,6 +46,7 @@ providers.
 | POST | `/ask` | `X-API-Key` | Grounded Q&A for integrations |
 | POST | `/api/v1/ask` | JWT cookie (or Bearer JWT) | Same Q&A handler for the browser UI |
 | POST | `/api/v1/api-keys` | JWT cookie, Bearer, or `X-API-Key` | Create and return new API key |
+| POST, GET, DELETE | `/mcp` | Bearer team-scoped API key | Streamable HTTP MCP endpoint |
 
 Document uploads use `multipart/form-data` with a JSON `metadata` field
 (`title`, `category`, `date`, `version`, and `status`) and one `file` field.
@@ -109,13 +110,17 @@ when `EMBEDDING_API_URL` and `EMBEDDING_MODEL` are unset.
 
 ## MCP server
 
-The stdio MCP server exposes `search_knowledge`, `get_document_section`, and
-`list_sources`. It authenticates every tool call with `MCP_API_KEY`, which
-must be a generated API key; team scope is derived from that key and is never
-accepted as a tool argument.
+The API exposes `http://localhost:4000/mcp` as a Streamable HTTP MCP endpoint
+when the Docker stack is running. Generate a team-scoped API key with
+`docker compose exec api yarn db:create-api-key` and configure your MCP client
+to send it as a Bearer token or `X-API-Key`. The endpoint validates the key against the
+database and binds each MCP session to it. It exposes `search_knowledge`,
+`get_document_section`, and `list_sources`; team scope comes from the key and
+is never accepted as a tool argument. Do not expose this endpoint outside a
+trusted network without HTTPS.
 
-Configure `MCP_API_KEY` in the environment (for example, in the local `.env`)
-and start the server from the repository root:
+For local stdio clients, configure `MCP_API_KEY` in the environment and start
+the server from the repository root:
 
 ```sh
 yarn mcp:dev
@@ -167,14 +172,22 @@ Fresh database:
 ```sh
 psql -h localhost -U "$PGUSER" -d "$PGDATABASE" -f api/databases/dbSchema.sql
 npm run db:migrate
-psql -h localhost -U "$PGUSER" -d "$PGDATABASE" -f api/databases/data.sql
+npm run migrate
 ```
 
-For an existing database, run pending migrations with:
+`npm run db:migrate` applies schema migrations; `npm run migrate` loads
+`api/databases/data.sql` in one transaction. Run the data import once against
+an empty database after applying the schema. Successful imports are recorded,
+so rerunning the command skips the snapshot; failed imports are rolled back.
+
+For an existing database, run pending schema migrations with:
 
 ```sh
 npm run db:migrate
 ```
+
+Then run `npm run migrate` to load the snapshot if it has not already been
+applied.
 
 ## Seed
 

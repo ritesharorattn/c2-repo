@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1000" viewBox="0 0 1440 1000" role="img" aria-labelledby="title description">
+  <title id="title">HR App Flow</title>
+  <desc id="description">HR policy documents are parsed, embedded, and stored. Employees ask questions through the web app, and the API retrieves team-authorized evidence to generate a cited answer or a safe no-evidence response.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fbff"/>
+      <stop offset="1" stop-color="#eef4fb"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#62748a"/>
+    </marker>
+    <marker id="arrowBlue" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#3275c7"/>
+    </marker>
+    <style>
+      text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; fill: #172b45; }
+      .title { font-size: 34px; font-weight: 750; letter-spacing: -0.5px; }
+      .subtitle { font-size: 15px; fill: #60738b; }
+      .lane-title { font-size: 19px; font-weight: 700; }
+      .lane-caption { font-size: 13px; fill: #60738b; }
+      .node-title { font-size: 16px; font-weight: 700; }
+      .node-copy { font-size: 13px; fill: #52667e; }
+      .edge-label { font-size: 12px; font-weight: 650; fill: #4c6078; }
+      .lane { fill: #ffffff; stroke: #dce6f0; stroke-width: 1.5; }
+      .node { fill: #ffffff; stroke: #b7c8da; stroke-width: 1.6; }
+      .blue-node { fill: #edf5ff; stroke: #8db4e3; stroke-width: 1.8; }
+      .green-node { fill: #eef9f4; stroke: #91c9ac; stroke-width: 1.8; }
+      .amber-node { fill: #fff7e9; stroke: #e4c27f; stroke-width: 1.8; }
+      .edge { fill: none; stroke: #62748a; stroke-width: 2.4; marker-end: url(#arrow); stroke-linecap: round; stroke-linejoin: round; }
+      .blue-edge { fill: none; stroke: #3275c7; stroke-width: 2.6; marker-end: url(#arrowBlue); stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <rect width="1440" height="1000" rx="24" fill="url(#background)"/>
+  <text class="title" x="64" y="72">HR App Flow</text>
+  <text class="subtitle" x="64" y="101">Policy ingestion and employee Q&amp;A with team-scoped retrieval</text>
+
+  <rect class="lane" x="44" y="130" width="1352" height="296" rx="18"/>
+  <text class="lane-title" x="72" y="171">1. HR policy ingestion</text>
+  <text class="lane-caption" x="72" y="195">HR uploads trusted policy documents; the API prepares them for retrieval.</text>
+
+  <rect class="node" x="76" y="249" width="205" height="112" rx="14"/>
+  <circle cx="101" cy="275" r="8" fill="#dc9b35"/>
+  <text class="node-title" x="121" y="281">HR / Admin</text>
+  <text class="node-copy" x="98" y="311">Uploads HR policy</text>
+  <text class="node-copy" x="98" y="332">documents</text>
+
+  <rect class="blue-node" x="340" y="249" width="176" height="112" rx="14"/>
+  <circle cx="366" cy="275" r="8" fill="#4387d1"/>
+  <text class="node-title" x="386" y="281">API</text>
+  <text class="node-copy" x="362" y="311">Receives and</text>
+  <text class="node-copy" x="362" y="332">validates upload</text>
+
+  <rect class="node" x="575" y="249" width="190" height="112" rx="14"/>
+  <circle cx="601" cy="275" r="8" fill="#7e6acb"/>
+  <text class="node-title" x="621" y="281">Parse document</text>
+  <text class="node-copy" x="597" y="311">Extracts text into</text>
+  <text class="node-copy" x="597" y="332">sections</text>
+
+  <rect class="node" x="824" y="249" width="214" height="112" rx="14"/>
+  <circle cx="850" cy="275" r="8" fill="#32a88a"/>
+  <text class="node-title" x="870" y="281">Chunk &amp; embed</text>
+  <text class="node-copy" x="846" y="311">Creates searchable</text>
+  <text class="node-copy" x="846" y="332">chunks and vectors</text>
+
+  <rect class="green-node" x="1098" y="249" width="252" height="112" rx="14"/>
+  <ellipse cx="1125" cy="273" rx="10" ry="5" fill="#56a87d"/>
+  <path d="M1115 273v16c0 3 4 5 10 5s10-2 10-5v-16M1115 281c0 3 4 5 10 5s10-2 10-5" fill="none" stroke="#56a87d" stroke-width="1.8"/>
+  <text class="node-title" x="1147" y="281">PostgreSQL</text>
+  <text class="node-copy" x="1120" y="316">Stores documents,</text>
+  <text class="node-copy" x="1120" y="337">chunks &amp; embeddings</text>
+
+  <path class="edge" d="M281 305H330"/>
+  <path class="edge" d="M516 305H565"/>
+  <path class="edge" d="M765 305H814"/>
+  <path class="edge" d="M1038 305H1088"/>
+
+  <rect class="lane" x="44" y="454" width="1352" height="496" rx="18"/>
+  <text class="lane-title" x="72" y="495">2. Employee Q&amp;A</text>
+  <text class="lane-caption" x="72" y="519">The server resolves identity and team scope before retrieving evidence.</text>
+
+  <rect class="node" x="76" y="576" width="176" height="104" rx="14"/>
+  <circle cx="102" cy="602" r="8" fill="#dc9b35"/>
+  <text class="node-title" x="122" y="608">Employee</text>
+  <text class="node-copy" x="98" y="638">Asks an HR</text>
+  <text class="node-copy" x="98" y="657">question</text>
+
+  <rect class="blue-node" x="294" y="576" width="174" height="104" rx="14"/>
+  <circle cx="320" cy="602" r="8" fill="#4387d1"/>
+  <text class="node-title" x="340" y="608">Web app</text>
+  <text class="node-copy" x="316" y="638">Sends authenticated</text>
+  <text class="node-copy" x="316" y="657">request</text>
+
+  <rect class="blue-node" x="510" y="576" width="154" height="104" rx="14"/>
+  <circle cx="536" cy="602" r="8" fill="#4387d1"/>
+  <text class="node-title" x="556" y="608">API</text>
+  <text class="node-copy" x="532" y="638">Handles the</text>
+  <text class="node-copy" x="532" y="657">question</text>
+
+  <rect class="node" x="706" y="576" width="198" height="104" rx="14"/>
+  <circle cx="732" cy="602" r="8" fill="#7e6acb"/>
+  <text class="node-title" x="752" y="608">Resolve access</text>
+  <text class="node-copy" x="728" y="638">Derives employee</text>
+  <text class="node-copy" x="728" y="657">identity and team</text>
+
+  <rect class="blue-node" x="946" y="576" width="202" height="104" rx="14"/>
+  <circle cx="972" cy="602" r="8" fill="#4387d1"/>
+  <text class="node-title" x="992" y="608">Retrieve</text>
+  <text class="node-copy" x="968" y="638">Searches only</text>
+  <text class="node-copy" x="968" y="657">authorized team data</text>
+
+  <polygon class="amber-node" points="1241,563 1334,628 1241,693 1148,628"/>
+  <text class="node-title" x="1241" y="623" text-anchor="middle">Evidence</text>
+  <text class="node-copy" x="1241" y="645" text-anchor="middle">found?</text>
+
+  <path class="edge" d="M252 628H284"/>
+  <path class="edge" d="M468 628H500"/>
+  <path class="edge" d="M664 628H696"/>
+  <path class="edge" d="M904 628H936"/>
+  <path class="edge" d="M1148 628H1159"/>
+  <path class="edge" d="M1224 570C1201 481 1135 412 1115 371"/>
+  <text class="edge-label" x="1130" y="469" transform="rotate(-61 1130 469)">authorized results</text>
+
+  <rect class="green-node" x="894" y="778" width="226" height="112" rx="14"/>
+  <circle cx="921" cy="805" r="8" fill="#32a36d"/>
+  <text class="node-title" x="941" y="811">Answer with citations</text>
+  <text class="node-copy" x="916" y="841">Generate from relevant</text>
+  <text class="node-copy" x="916" y="862">evidence (up to 5 chunks)</text>
+
+  <rect class="amber-node" x="1160" y="778" width="194" height="112" rx="14"/>
+  <circle cx="1187" cy="805" r="8" fill="#d39a34"/>
+  <text class="node-title" x="1207" y="811">No evidence</text>
+  <text class="node-copy" x="1182" y="841">Return a safe</text>
+  <text class="node-copy" x="1182" y="862">no-evidence response</text>
+
+  <path class="blue-edge" d="M1262 678V733H1007V768"/>
+  <text class="edge-label" x="1094" y="724">Yes</text>
+  <path class="edge" d="M1317 645V730H1257V768"/>
+  <text class="edge-label" x="1325" y="720">No</text>
+
+  <rect class="blue-node" x="538" y="778" width="270" height="112" rx="14"/>
+  <circle cx="565" cy="805" r="8" fill="#4387d1"/>
+  <text class="node-title" x="585" y="811">Web app displays response</text>
+  <text class="node-copy" x="560" y="841">Delivers the answer or</text>
+  <text class="node-copy" x="560" y="862">safe fallback to employee</text>
+
+  <path class="blue-edge" d="M894 834H818"/>
+  <path class="edge" d="M1160 834H1110V914H674V890"/>
+  <path class="edge" d="M538 834H164V680"/>
+  <text class="edge-label" x="254" y="824">Response returned to employee</text>
+
+  <text class="subtitle" x="72" y="925">Team scope is enforced server-side; clients cannot choose which team data to search.</text>
+</svg>

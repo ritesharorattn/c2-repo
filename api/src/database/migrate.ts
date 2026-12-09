@@ -12,7 +12,7 @@ async function migrate(): Promise<void> {
 
   try {
     await client.query(`
-      CREATE TABLE IF NOT EXISTS schema_migrations (
+      CREATE TABLE IF NOT EXISTS public.schema_migrations (
         name TEXT PRIMARY KEY,
         applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
@@ -20,7 +20,7 @@ async function migrate(): Promise<void> {
 
     for (const file of files) {
       const applied = await client.query(
-        "SELECT 1 FROM schema_migrations WHERE name = $1",
+        "SELECT 1 FROM public.schema_migrations WHERE name = $1",
         [file],
       );
       if (applied.rowCount) {
@@ -31,9 +31,10 @@ async function migrate(): Promise<void> {
       await client.query("BEGIN");
       try {
         await client.query(sql);
-        await client.query("INSERT INTO schema_migrations (name) VALUES ($1)", [
-          file,
-        ]);
+        await client.query(
+          "INSERT INTO public.schema_migrations (name) VALUES ($1)",
+          [file],
+        );
         await client.query("COMMIT");
         process.stdout.write(`Applied migration ${file}\n`);
       } catch (error) {

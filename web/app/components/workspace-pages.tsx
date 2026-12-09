@@ -867,7 +867,7 @@ export function ChatPage({
       <PageHeading
         eyebrow="KNOWLEDGE ASSISTANT"
         title="Ask your knowledge assistant"
-        description={`Find the closest matching excerpt in active documents available to your ${user.role} role.`}
+        description={`Ask questions about documents available to your ${user.role} role and receive grounded answers with citations.`}
         action={
           <button
             className="quiet-button clear-button"
@@ -939,7 +939,7 @@ export function ChatPage({
             </button>
           </form>
           <p className="chat-disclaimer">
-            Results are retrieved from indexed document content; no generated answer is added.
+            Answers use indexed document content and include source citations. If no supporting content is found, the assistant will say it doesn't know.
           </p>
         </div>
       </section>
